@@ -1,0 +1,96 @@
+:root {
+  --bg: #eef1f7;
+  --surface: #ffffff;
+  --text: #1d1d1f;
+  --text-muted: #64646a;
+  --border: #dcdce1;
+  --border-soft: #efeff2;
+  --fill: rgb(118 118 128 / 11%);
+  --subtle-hover: rgb(118 118 128 / 14%);
+  --subtle-pressed: rgb(118 118 128 / 24%);
+  --primary: #0071e3;
+  --primary-strong: #0062c4;
+  --primary-light: #e8f2fe;
+  --off-bg: #fff4f4;
+  --off-head: #ffe8e8;
+  --off-text: #d70015;
+  --danger: #b91c1c;
+  --danger-light: #fef2f2;
+
+  --blue-bg: #dbeafe;
+  --blue-text: #2563eb;
+  --blue-mark: #5a9cf8;
+  --amber-bg: #fef3c7;
+  --amber-text: #b45309;
+  --amber-mark: #dfab2f;
+  --lavender-bg: #f3e8ff;
+  --lavender-text: #9333ea;
+  --lavender-mark: #a47ff0;
+  --green-bg: #d1fae5;
+  --green-text: #047857;
+  --green-mark: #3dbf90;
+  --pink-bg: #fce7f3;
+  --pink-text: #be185d;
+  --pink-mark: #e85fa8;
+  --orange-bg: #ffedd5;
+  --orange-text: #c2410c;
+  --orange-mark: #f98b3c;
+
+  --name-width: 100px;
+  --task-width: 68px;
+  --count-width: 34px;
+  --row-height: 52px;
+  --month-height: 30px;
+  --head-height: 60px;
+  --control-height: 34px;
+
+  --radius-card: 20px;
+  --radius-control: 999px;
+  --radius-badge: 12px;
+
+  /* Liquid Glass: 글자가 잘 읽히도록 투명도를 낮추고, 가장자리 빛으로 유리 느낌을 낸다. */
+  --glass: rgb(255 255 255 / 74%);
+  --glass-edge: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 60%);
+  --shadow-control: 0 0 0 0.5px rgb(0 0 0 / 10%), 0 1px 4px rgb(0 0 0 / 7%);
+  --shadow-card: 0 0 0 0.5px rgb(0 0 0 / 8%), 0 8px 28px rgb(31 50 90 / 8%);
+  --shadow-overlay: 0 0 0 0.5px rgb(0 0 0 / 14%), 0 20px 50px rgb(0 0 0 / 22%);
+  --duration: 160ms;
+
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', Pretendard, 'Pretendard Variable',
+    'Segoe UI', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+}
+
+/* iOS 앱 아이콘 모양: 위에서 빛을 받는 그라데이션, 가장자리 광택, 아래쪽 그림자 */
+.tile {
+  --tile-ink: color-mix(in srgb, var(--shift-text) 84%, #000);
+  --tile-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 95%),
+    inset 0 -1.5px 1.5px color-mix(in srgb, var(--shift-text) 26%, transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--shift-text) 26%, transparent),
+    0 1px 1.5px color-mix(in srgb, var(--shift-text) 24%, transparent),
+    0 3px 7px color-mix(in srgb, var(--shift-text) 22%, transparent);
+  border-radius: var(--radius-badge);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--shift-bg) 60%, #fff),
+    var(--shift-bg) 48%,
+    color-mix(in srgb, var(--shift-text) 17%, var(--shift-bg))
+  );
+  box-shadow: var(--tile-shadow);
+  color: var(--tile-ink);
+}
+.tile-label { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 700; line-height: 14px; }
+.tile-label svg { flex: none; filter: drop-shadow(0 1px 0 rgb(255 255 255 / 80%)); }
+
+/* 지원하는 브라우저에서는 iOS와 같은 연속 곡선 모서리를 쓴다. */
+@supports (corner-shape: squircle) {
+  .tile { border-radius: 20px; corner-shape: squircle; }
+}
+
+/* 근무 유형 색상: 각 클래스가 변수만 지정하고, 사용하는 쪽에서 적용한다. mark는 차트용이다. */
+.shift-extra { --shift-bg: var(--blue-bg); --shift-text: var(--blue-text); --shift-mark: var(--blue-mark); }
+.shift-leave { --shift-bg: var(--amber-bg); --shift-text: var(--amber-text); --shift-mark: var(--amber-mark); }
+.shift-training { --shift-bg: var(--lavender-bg); --shift-text: var(--lavender-text); --shift-mark: var(--lavender-mark); }
+.shift-remote { --shift-bg: var(--green-bg); --shift-text: var(--green-text); --shift-mark: var(--green-mark); }
+.shift-recharge { --shift-bg: var(--pink-bg); --shift-text: var(--pink-text); --shift-mark: var(--pink-mark); }
+.shift-trip { --shift-bg: var(--orange-bg); --shift-text: var(--orange-text); --shift-mark: var(--orange-mark); }

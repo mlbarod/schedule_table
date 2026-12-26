@@ -1,0 +1,53 @@
+import fs from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+import { createApi, DATA_DIR } from './api.mjs'
+
+const HOST = process.env.HOST ?? '0.0.0.0'
+const PORT = Number(process.env.PORT ?? 8080)
+const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+}
+
+if (!fs.existsSync(path.join(DIST, 'index.html'))) {
+  console.error('dist 폴더가 없습니다. 먼저 npm run build를 실행하세요.')
+  process.exit(1)
+}
+
+// 화면 파일은 시작할 때 압축해 메모리에 올린다. 새로 빌드하면 서버를 재시작한다.
+const files = new Map()
+for (const entry of fs.readdirSync(DIST, { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile()) continue
+  const full = path.join(entry.parentPath ?? entry.path, entry.name)
+  const url = `/${path.relative(DIST, full).split(path.sep).join('/')}`
+  const body = fs.readFileSync(full)
+  files.set(url, { body, gzip: gzipSync(body), type: TYPES[path.extname(full)] ?? 'application/octet-stream' })
+}
+
+const api = createApi()
+
+const server = http.createServer((req, res) => {
+  const { pathname } = new URL(req.url, 'http://localhost')
+  if (pathname.startsWith('/api/')) return api(req, res)
+  const file = files.get(pathname === '/' ? '/index.html' : pathname)
+  if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) return res.writeHead(404).end()
+  const useGzip = req.headers['accept-encoding']?.includes('gzip')
+  res.writeHead(200, {
+    'Content-Type': file.type,
+    'Cache-Control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    Vary: 'Accept-Encoding',
+    ...(useGzip && { 'Content-Encoding': 'gzip' }),
+  })
+  res.end(req.method === 'HEAD' ? undefined : useGzip ? file.gzip : file.body)
+})
+
+server.listen(PORT, HOST, () => {
+  console.log(`근무 캘린더: http://${HOST}:${PORT}`)
+  console.log(`저장 위치: ${path.join(path.resolve(DATA_DIR), 'schedule.json')}`)
+})

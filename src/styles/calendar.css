@@ -1,0 +1,192 @@
+.calendar-scroller {
+  /* 왼쪽에 고정된 컬럼의 전체 폭 */
+  --pinned-width: calc(var(--name-width) + var(--task-width) * 2 + var(--count-width) * 3);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  /* 포커스 이동으로 스크롤될 때 셀이 고정 영역 뒤에 가려지지 않게 한다. */
+  scroll-padding: calc(var(--month-height) + var(--head-height)) 0 0 var(--pinned-width);
+  cursor: grab;
+}
+.calendar-scroller[data-panning], .calendar-scroller[data-panning] * { cursor: grabbing !important; }
+
+.calendar {
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  user-select: none;
+}
+
+.calendar th, .calendar td {
+  height: var(--row-height);
+  padding: 0;
+  border-right: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface);
+}
+
+/* 고정 헤더와 고정 이름 컬럼 */
+.calendar thead th { position: sticky; top: 0; z-index: 3; border-bottom-color: var(--border); }
+.calendar .day-cell { top: var(--month-height); height: var(--head-height); }
+.calendar .spacer { height: auto; border: 0; background: none; }
+
+/* 연·월: 스크롤해도 보이는 달의 이름이 왼쪽에 남는다. */
+.calendar .month-cell { min-width: 0; max-width: 0; height: var(--month-height); border-right: 2px solid #cbd5e1; text-align: left; }
+.month-cell-label {
+  position: sticky;
+  left: calc(var(--pinned-width) + 12px);
+  display: inline-block;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.calendar .corner-cell, .calendar .name-cell, .calendar .task-cell {
+  position: sticky;
+  left: calc(var(--task-width) * 2);
+  width: var(--name-width);
+  min-width: var(--name-width);
+  padding: 0 10px;
+  text-align: left;
+}
+.calendar .name-cell, .calendar td.task-cell { z-index: 2; cursor: pointer; }
+.calendar .task-cell {
+  left: 0;
+  width: var(--task-width);
+  min-width: var(--task-width);
+  max-width: var(--task-width);
+  padding: 0 6px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calendar .task-cell + .task-cell { left: var(--task-width); }
+.calendar .name-cell, .calendar .name-head { border-right-color: var(--border); }
+.calendar thead .corner-cell { z-index: 4; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.calendar .name-cell { padding: 0; }
+
+/* 올해 교육·연차·재충전 개수 */
+.calendar .count-cell {
+  position: sticky;
+  z-index: 2;
+  left: calc(var(--task-width) * 2 + var(--name-width) + var(--index) * var(--count-width));
+  width: var(--count-width);
+  min-width: var(--count-width);
+  max-width: var(--count-width);
+  padding: 0;
+  color: var(--shift-text);
+  cursor: default;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.calendar .count-cell.is-zero { color: #b4b4bb; font-weight: 500; }
+.calendar .count-cell:has(+ .spacer), .calendar .count-head { border-right-color: var(--border); }
+.calendar thead .count-head { left: calc(var(--task-width) * 2 + var(--name-width)); width: auto; min-width: 0; height: var(--month-height); padding: 0; text-align: center; }
+.calendar thead .count-cell { top: var(--month-height); height: var(--head-height); color: var(--shift-text); }
+.name-counts { display: none; }
+.calendar tr:has([data-edit]:hover) [data-edit] { background: #f5f5f7; }
+.name-button { display: flex; align-items: center; gap: 6px; width: 100%; height: 100%; padding: 0 6px; border: 0; background: none; text-align: left; }
+.name-button:focus-visible { outline-offset: -2px; }
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #a9afbd, #7f8593);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.name-text { min-width: 0; }
+.name { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.department { display: block; overflow: hidden; color: var(--text-muted); font-size: 11px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+
+.day-cell, .cell { width: var(--day-width); min-width: var(--day-width); max-width: var(--day-width); text-align: center; }
+.day-number { display: block; font-size: 14px; font-weight: 700; line-height: 20px; }
+.day-weekday { display: block; color: var(--text-muted); font-size: 11px; font-weight: 500; }
+.day-holiday { display: block; padding: 0 1px; font-size: 9px; font-weight: 600; letter-spacing: -0.4px; line-height: 1.1; word-break: break-all; }
+
+/* 주말과 공휴일 */
+.calendar .cell.is-off { background: var(--off-bg); }
+.calendar .day-cell.is-off { background: var(--off-head); }
+.day-cell.is-off, .day-cell.is-off .day-weekday { color: var(--off-text); }
+
+.calendar .is-month-start { border-left: 2px solid #cbd5e1; }
+
+/* 오늘: 헤더를 채우고 열 전체를 테두리로 감싼다. */
+.calendar .cell.is-today { box-shadow: inset 2px 0 var(--primary), inset -2px 0 var(--primary); }
+.calendar .cell.is-today:not(.is-off) { background: var(--primary-light); }
+.calendar tbody tr:last-child .cell.is-today { box-shadow: inset 2px 0 var(--primary), inset -2px 0 var(--primary), inset 0 -2px var(--primary); }
+.calendar .day-cell.is-today { border-color: var(--primary); background: var(--primary); }
+.day-cell.is-today, .day-cell.is-today .day-weekday { color: #fff; }
+.day-cell.is-today .day-weekday { font-weight: 700; }
+
+.cell { position: relative; }
+.cell:focus-visible { outline-offset: -3px; border-radius: 12px; }
+
+/* 날짜별 Hover, 선택, 드롭 표시. 셀 크기에는 영향을 주지 않는다. */
+.cell::after {
+  position: absolute;
+  z-index: 1;
+  inset: 4px 2px 5px;
+  border: 1.5px dashed transparent;
+  border-radius: var(--radius-badge);
+  content: '';
+  pointer-events: none;
+  transition: background var(--duration), border-color var(--duration), scale var(--duration);
+}
+.cell:not([data-filled]):hover::after { background: rgb(0 113 227 / 8%); scale: 1.02; }
+.cell[data-filled]:hover::after { background: rgb(0 0 0 / 5%); }
+.cell:active::after { scale: 0.98; }
+.cell[data-open]::after { border: 1.5px solid var(--primary); }
+
+/* 같은 근무가 이어지는 기간을 하나로 그린 막대 */
+.bar {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: calc(2px - var(--before) * var(--day-width));
+  display: block;
+  width: calc(var(--length) * var(--day-width) - 5px);
+  height: 42px;
+  padding-top: 5px;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity var(--duration);
+}
+/* 긴 막대의 일부만 보일 때도 이름이 화면 안에 남는다. */
+@supports (corner-shape: squircle) {
+  .bar { border-radius: 15px; }
+}
+.bar .tile-label svg { width: clamp(14px, var(--day-width) * 0.45, 17px); height: clamp(14px, var(--day-width) * 0.45, 17px); }
+.bar:not(.is-wide) .tile-label { font-size: clamp(8.5px, var(--day-width) * 0.27, 11px); letter-spacing: -0.3px; white-space: nowrap; }
+.bar .tile-label { position: sticky; }
+.bar.is-wide .tile-label { right: 8px; left: calc(var(--pinned-width) + 8px); flex-direction: row; gap: 4px; height: 32px; font-size: 12px; }
+.count-cell .tile-label { font-size: 10px; letter-spacing: -0.3px; }
+.bar.is-dimmed { opacity: 0.25; }
+
+/* 드래그 상태 */
+.calendar[data-dragging] .cell:not([data-filled])::after { border-color: #a9d0fb; }
+.calendar .cell[data-drag-source] .bar { opacity: 0.35; }
+.calendar[data-dragging] .cell[data-drop='allow']::after { border: 1.5px solid var(--primary); background: rgb(0 113 227 / 14%); scale: 1.02; }
+.calendar[data-dragging] .cell[data-drop='deny']::after { border-color: #f87171; }
+
+.empty { position: sticky; left: 0; padding: 48px 16px; color: var(--text-muted); text-align: center; }
+
+@media (max-width: 560px) {
+  :root { --name-width: 104px; }
+  .avatar { display: none; }
+  /* 좁은 화면에서는 이름만 고정하고, 개수는 부서 대신 이름 아래에 표시한다. */
+  .calendar-scroller { --pinned-width: var(--name-width); }
+  .calendar .name-cell, .calendar .name-head { left: 0; }
+  .calendar tr > .task-cell, .calendar tr > .count-cell, .calendar tr > .count-head, .department { display: none; }
+  .name-counts { display: block; color: var(--text-muted); font-size: 11px; font-weight: 500; white-space: nowrap; }
+}

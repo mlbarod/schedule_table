@@ -1,0 +1,6 @@
+node_modules
+dist
+*.local
+.DS_Store
+# 서버에 저장되는 직원·근무 데이터
+/data/

@@ -1,0 +1,104 @@
+.dashboard { display: grid; grid-template-columns: minmax(300px, 1fr) 3fr; gap: 14px; }
+.panel {
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: var(--radius-card);
+  background: var(--glass);
+  box-shadow: var(--glass-edge), var(--shadow-card);
+}
+.panel-wide { grid-column: 1 / -1; }
+.panel h2 { font-size: 15px; font-weight: 700; }
+.panel-note { margin: 1px 0 16px; color: var(--text-muted); font-size: 12px; }
+
+.dot { flex: none; }
+
+/* 연한 캡슐이 전체 인원, 채워진 부분이 근무 인원 */
+.track {
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(118 118 128 / 9%);
+}
+.mark {
+  flex: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shift-mark) 82%, #fff), var(--shift-mark));
+  transition: height 220ms ease-out;
+}
+
+/* 오늘 도넛 */
+.donut { display: flex; align-items: center; gap: 20px; }
+.donut svg { flex: 0 1 168px; min-width: 130px; }
+.donut circle { fill: none; stroke-width: 18; }
+.donut-track { stroke: rgb(118 118 128 / 10%); }
+.donut-arc { stroke: var(--shift-mark); transform: rotate(-90deg); transform-origin: center; transition: opacity var(--duration); }
+.donut-arc.is-faded { opacity: 0.3; }
+.donut-value { fill: var(--text); font-size: 32px; font-weight: 700; letter-spacing: -0.5px; text-anchor: middle; }
+.donut-unit { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.donut-caption { fill: var(--text-muted); font-size: 11px; text-anchor: middle; }
+.donut-legend { flex: 1; margin: 0; padding: 0; font-size: 13px; list-style: none; }
+.donut-legend li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.donut-legend strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.donut-legend .is-zero, .donut-legend .is-zero strong { color: #8e8e96; font-weight: 400; }
+
+/* 일별 */
+.panel:has(.daily) { position: relative; }
+.chart-legend { position: absolute; top: 20px; right: 20px; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; color: var(--text-muted); font-size: 12px; list-style: none; }
+.chart-legend li { display: flex; align-items: center; gap: 6px; }
+.daily { display: flex; }
+.daily-column { position: relative; display: grid; flex: 1; justify-items: center; gap: 7px; min-width: 0; }
+.daily .track { width: min(56%, 18px); height: 152px; transition: background var(--duration); }
+.daily-column.is-off .track { background: rgb(118 118 128 / 5%); }
+.daily-column:hover .track { background: rgb(118 118 128 / 20%); }
+.daily .mark + .mark { box-shadow: 0 1.5px 0 rgb(255 255 255 / 90%); }
+.daily-day { min-width: 20px; border-radius: 999px; color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 18px; text-align: center; }
+.daily-column.is-off .daily-day { color: var(--off-text); }
+.daily-column.is-today .daily-day { background: var(--primary); color: #fff; font-weight: 700; }
+
+.chart-tooltip {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: calc(100% + 4px);
+  display: grid;
+  gap: 5px;
+  min-width: 148px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgb(250 250 252 / 86%);
+  box-shadow: var(--glass-edge), var(--shadow-overlay);
+  backdrop-filter: blur(24px) saturate(1.8);
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.chart-tooltip.is-left { right: calc(100% + 4px); left: auto; }
+.chart-tooltip span { display: flex; align-items: center; gap: 7px; }
+.chart-tooltip b { margin-left: auto; }
+.chart-tooltip-total { color: var(--text-muted); }
+
+/* 월별: 위쪽 요약 카드와 같은 6칸 배치 */
+.monthly-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px 32px; }
+.monthly { min-width: 0; }
+.monthly-value { display: flex; align-items: baseline; gap: 4px; margin: 2px 0 10px; color: var(--text-muted); font-size: 12px; }
+.monthly-value strong { color: var(--text); font-size: 24px; font-weight: 700; letter-spacing: -0.5px; line-height: 32px; }
+.monthly-value span { margin-left: auto; }
+.monthly-bars { display: flex; }
+.monthly-bar { display: grid; flex: 1; justify-items: center; gap: 5px; min-width: 0; color: #8e8e96; font-size: 10px; font-variant-numeric: tabular-nums; }
+.monthly-bar .track { width: min(60%, 9px); height: 56px; }
+.monthly-bar .mark { opacity: 0.5; }
+.monthly-bar.is-active { color: var(--text); font-weight: 700; }
+.monthly-bar.is-active .mark { opacity: 1; }
+
+@media (max-width: 1000px) {
+  .dashboard { grid-template-columns: minmax(0, 1fr); }
+  .monthly-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 560px) {
+  .panel { padding: 16px 14px; }
+  .chart-legend { position: static; margin-bottom: 14px; }
+  .daily-day { min-width: 14px; font-size: 9px; }
+  /* 좁은 화면에서는 날짜를 5일 간격으로만 표시한다. */
+  .daily-column:not(.is-today):not(:nth-of-type(5n)) .daily-day { visibility: hidden; }
+  .monthly-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 24px; }
+}
