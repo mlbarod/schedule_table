@@ -35,8 +35,7 @@ async function readJson(req) {
  * PUT  /api/data            처음 내용 등록
  * POST /api/changes         변경 하나 적용
  */
-export function createApi() {
-  const store = createStore(DATA_DIR)
+export function createApi(store = createStore(DATA_DIR)) {
   return async function handle(req, res) {
     const url = new URL(req.url, 'http://localhost')
     try {

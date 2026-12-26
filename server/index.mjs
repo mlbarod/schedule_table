@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { createApi, DATA_DIR } from './api.mjs'
+import { createStore } from './store.mjs'
 
 const HOST = process.env.HOST ?? '0.0.0.0'
 const PORT = Number(process.env.PORT ?? 8080)
@@ -30,10 +31,18 @@ for (const entry of fs.readdirSync(DIST, { recursive: true, withFileTypes: true 
   files.set(url, { body, gzip: gzipSync(body), type: TYPES[path.extname(full)] ?? 'application/octet-stream' })
 }
 
-const api = createApi()
+const store = createStore(DATA_DIR)
+const api = createApi(store)
+
+function sendStatus(res, isOk) {
+  res.writeHead(isOk ? 200 : 503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify({ status: isOk ? 'ok' : 'unavailable' }))
+}
 
 const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost')
+  if (pathname === '/healthz') return sendStatus(res, true)
+  if (pathname === '/readyz') return sendStatus(res, store.isReady())
   if (pathname.startsWith('/api/')) return api(req, res)
   const file = files.get(pathname === '/' ? '/index.html' : pathname)
   if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) return res.writeHead(404).end()
@@ -51,3 +60,11 @@ server.listen(PORT, HOST, () => {
   console.log(`근무 캘린더: http://${HOST}:${PORT}`)
   console.log(`저장 위치: ${path.join(path.resolve(DATA_DIR), 'schedule.json')}`)
 })
+
+// 컨테이너를 교체할 때 처리 중인 요청을 마친 뒤 종료한다.
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    server.close()
+    setTimeout(() => server.closeAllConnections(), 10_000).unref()
+  })
+}

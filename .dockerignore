@@ -1,0 +1,10 @@
+.git
+.gitignore
+.claude
+node_modules
+dist
+# 직원·근무 데이터는 이미지에 넣지 않는다.
+data
+*.log
+.env*
+docs

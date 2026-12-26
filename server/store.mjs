@@ -136,5 +136,17 @@ export function createStore(dataDir) {
     return next
   }
 
-  return { read, initialize, apply }
+  /** 저장 폴더에 쓸 수 있고 저장 파일이 손상되지 않았는지 확인한다. */
+  function isReady() {
+    try {
+      fs.mkdirSync(dataDir, { recursive: true })
+      fs.accessSync(dataDir, fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK)
+      read()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  return { read, initialize, apply, isReady }
 }
