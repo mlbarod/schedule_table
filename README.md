@@ -17,6 +17,18 @@ npm run dev
 
 `http://localhost:5173`으로 접속합니다. 개발 서버도 `data/schedule.json`에 실제로 저장합니다.
 
+## Node로 바로 실행
+
+Docker 없이 리눅스 서버에서 실행합니다. 처음 한 번과 코드를 바꾼 뒤에는 화면을 빌드해야 합니다.
+
+```bash
+npm ci
+npm run build
+node server.mjs 3000
+```
+
+`http://서버주소:3000`으로 접속합니다. 포트를 생략하면 `PORT` 환경변수, 그것도 없으면 `8080`을 사용합니다. 로그인이 없으므로 이 서버에서만 접속을 받으려면 `HOST=127.0.0.1 node server.mjs 3000`으로 실행합니다.
+
 ## 운영 배포
 
 운영은 Docker Compose로 실행합니다. 컨테이너 포트는 운영 서버의 `127.0.0.1`에만 연결하고, 기존 사내 리버스 프록시에서 HTTPS와 허용 IP를 처리합니다.

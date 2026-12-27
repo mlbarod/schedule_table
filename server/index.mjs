@@ -7,7 +7,8 @@ import { createApi, DATA_DIR } from './api.mjs'
 import { createStore } from './store.mjs'
 
 const HOST = process.env.HOST ?? '0.0.0.0'
-const PORT = Number(process.env.PORT ?? 8080)
+// 포트는 명령어 인자(node server.mjs 3000), PORT 환경변수, 8080 순으로 정한다.
+const PORT = Number(process.argv[2] ?? process.env.PORT ?? 8080)
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
