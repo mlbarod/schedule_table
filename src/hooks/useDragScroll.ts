@@ -42,7 +42,7 @@ export function useDragScroll() {
       cancelAnimationFrame(frame.current)
       isPanning.current = false
       // 근무 막대는 드래그 이동, 이름과 업무 칸은 클릭에 사용한다.
-      const isReserved = (event.target as Element).closest('[data-filled], [data-edit]')
+      const isReserved = (event.target as Element).closest('[draggable], [data-edit]')
       if (event.pointerType !== 'mouse' || event.button !== 0 || isReserved) return
       const { scrollLeft, clientWidth, clientHeight } = event.currentTarget
       const rect = event.currentTarget.getBoundingClientRect()

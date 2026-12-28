@@ -18,6 +18,29 @@ const check = (condition, message) => {
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isShift = (value) => value === null || (typeof value === 'string' && value.length > 0 && value.length <= 10)
 
+const KNOX_ID = /^[a-z0-9._-]{1,50}$/
+
+/** 대소문자와 앞뒤 공백을 구분하지 않는다. */
+export function parseKnoxId(input) {
+  const knoxId = typeof input === 'string' ? input.trim().toLowerCase() : ''
+  check(KNOX_ID.test(knoxId), 'knox_id는 @ 앞부분만 영문, 숫자, 점(.), 밑줄(_), 하이픈(-)으로 입력하세요.')
+  return knoxId
+}
+
+/** 저장 도중 서버가 꺼져도 파일이 깨지지 않도록 임시 파일에 쓴 뒤 교체한다. */
+export function writeJson(file, data, indent) {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const temporary = `${file}.tmp`
+  const handle = fs.openSync(temporary, 'w')
+  try {
+    fs.writeFileSync(handle, JSON.stringify(data, null, indent))
+    fs.fsyncSync(handle)
+  } finally {
+    fs.closeSync(handle)
+  }
+  fs.renameSync(temporary, file)
+}
+
 /** 업무가 두 칸이던 때의 데이터는 하나로 합친다. */
 const readTask = ({ task, task1, task2 }) => task ?? [task1, task2].filter(Boolean).join(' / ')
 
@@ -31,6 +54,7 @@ function parseEmployee(input) {
   }
   employee.task = readTask(input)
   check(typeof employee.task === 'string' && employee.task.length <= 50, '직원 정보가 올바르지 않습니다.')
+  if (input.knoxId) employee.knoxId = parseKnoxId(input.knoxId)
   check(employee.name.trim(), '이름이 비어 있습니다.')
   return employee
 }
@@ -69,19 +93,9 @@ export function createStore(dataDir) {
     fs.copyFileSync(file, target)
   }
 
-  /** 저장 도중 서버가 꺼져도 파일이 깨지지 않도록 임시 파일에 쓴 뒤 교체한다. */
   function write(data) {
-    fs.mkdirSync(dataDir, { recursive: true })
     backup()
-    const temporary = `${file}.tmp`
-    const handle = fs.openSync(temporary, 'w')
-    try {
-      fs.writeFileSync(handle, JSON.stringify(data))
-      fs.fsyncSync(handle)
-    } finally {
-      fs.closeSync(handle)
-    }
-    fs.renameSync(temporary, file)
+    writeJson(file, data)
     cache = data
     cachedAt = fs.statSync(file).mtimeMs
   }
@@ -128,6 +142,9 @@ export function createStore(dataDir) {
       }
     } else if (change.type === 'saveEmployee') {
       const employee = parseEmployee(change.employee)
+      if (employee.knoxId && next.employees.some(({ id, knoxId }) => id !== employee.id && knoxId === employee.knoxId)) {
+        throw new RequestError(409, '이미 다른 직원에게 등록된 knox_id입니다.')
+      }
       const index = next.employees.findIndex(({ id }) => id === employee.id)
       if (index >= 0) next.employees[index] = employee
       else if (change.isNew) next.employees.push(employee)

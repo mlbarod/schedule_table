@@ -51,7 +51,8 @@
   padding: 0 10px;
   text-align: left;
 }
-.calendar .name-cell, .calendar td.task-cell { z-index: 2; cursor: pointer; }
+.calendar .name-cell, .calendar td.task-cell { z-index: 2; }
+.calendar [data-edit] { cursor: pointer; }
 .calendar .task-cell {
   left: 0;
   width: var(--task-width);
@@ -145,6 +146,7 @@
 .cell:not([data-filled]):hover::after { background: rgb(0 113 227 / 8%); scale: 1.02; }
 .cell[data-filled]:hover::after { background: rgb(0 0 0 / 5%); }
 .cell:active::after { scale: 0.98; }
+.calendar [data-readonly] .cell::after { display: none; }
 .cell[data-open]::after { border: 1.5px solid var(--primary); }
 
 /* 같은 근무가 이어지는 기간을 하나로 그린 막대 */

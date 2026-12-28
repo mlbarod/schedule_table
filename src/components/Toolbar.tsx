@@ -13,7 +13,8 @@ interface Props {
   departments: string[]
   count: number
   onChange: (filters: Filters) => void
-  onAddEmployee: () => void
+  /** 관리자에게만 있다. */
+  onAddEmployee?: () => void
 }
 
 export function Toolbar({ filters, departments, count, onChange, onAddEmployee }: Props) {
@@ -52,10 +53,12 @@ export function Toolbar({ filters, departments, count, onChange, onAddEmployee }
         ))}
       </select>
       <span className="toolbar-count">{count}명</span>
-      <button className="btn btn-soft" onClick={onAddEmployee}>
-        <UserPlus size={16} aria-hidden />
-        직원 추가
-      </button>
+      {onAddEmployee && (
+        <button className="btn btn-soft" onClick={onAddEmployee}>
+          <UserPlus size={16} aria-hidden />
+          직원 추가
+        </button>
+      )}
     </div>
   )
 }

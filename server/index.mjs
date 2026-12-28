@@ -3,6 +3,7 @@ import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { createAccess } from './access.mjs'
 import { createApi, DATA_DIR } from './api.mjs'
 import { createStore } from './store.mjs'
 
@@ -33,7 +34,8 @@ for (const entry of fs.readdirSync(DIST, { recursive: true, withFileTypes: true 
 }
 
 const store = createStore(DATA_DIR)
-const api = createApi(store)
+const access = createAccess(DATA_DIR)
+const api = createApi(store, access)
 
 function sendStatus(res, isOk) {
   res.writeHead(isOk ? 200 : 503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -60,6 +62,9 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`근무 캘린더: http://${HOST}:${PORT}`)
   console.log(`저장 위치: ${path.join(path.resolve(DATA_DIR), 'schedule.json')}`)
+  if (!access.read().some((user) => user.isAdmin)) {
+    console.log('등록된 관리자가 없습니다. node server/admin.mjs <knox_id>로 먼저 등록하세요.')
+  }
 })
 
 // 컨테이너를 교체할 때 처리 중인 요청을 마친 뒤 종료한다.

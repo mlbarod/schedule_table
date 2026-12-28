@@ -18,6 +18,10 @@ import { ShiftLabel } from './ShiftLabel'
 
 interface RowProps {
   employee: Employee
+  /** 이 직원의 근무를 수정할 수 있는지 */
+  isEditable: boolean
+  /** 직원 정보를 수정할 수 있는지 */
+  isManageable: boolean
   days: CalendarDay[]
   shifts: Schedule[string] | undefined
   today: string
@@ -34,7 +38,7 @@ const dayClass = (day: CalendarDay, today: string) =>
 const countStyle = (index: number) => ({ '--index': index }) as CSSProperties
 
 const EmployeeRow = memo(function EmployeeRow(props: RowProps) {
-  const { employee, days, shifts, today, tabDate, shiftFilter, change } = props
+  const { employee, isEditable, isManageable, days, shifts, today, tabDate, shiftFilter, change } = props
 
   // 오늘이 속한 연도에 캘린더에 표시된 개수 (예정된 일정 포함)
   const year = today.slice(0, 4)
@@ -61,13 +65,14 @@ const EmployeeRow = memo(function EmployeeRow(props: RowProps) {
     )
   }
 
+  const editId = isManageable ? employee.id : undefined
   return (
-    <tr>
-      <td className="task-cell" data-edit={employee.id} title={employee.task}>
+    <tr data-readonly={isEditable ? undefined : ''}>
+      <td className="task-cell" data-edit={editId} title={employee.task}>
         {employee.task}
       </td>
-      <th scope="row" className="name-cell" data-edit={employee.id}>
-        <button className="name-button" title="직원 정보 수정">
+      <th scope="row" className="name-cell" data-edit={editId}>
+        <button className="name-button" title={isManageable ? '직원 정보 수정' : undefined} disabled={!isManageable}>
           <span className="avatar" aria-hidden>
             {employee.name[0]}
           </span>
@@ -99,7 +104,7 @@ const EmployeeRow = memo(function EmployeeRow(props: RowProps) {
             data-employee={employee.id}
             data-date={day.date}
             data-filled={shift ? '' : undefined}
-            draggable={shift ? true : undefined}
+            draggable={shift && isEditable ? true : undefined}
             tabIndex={day.date === tabDate ? 0 : -1}
             aria-label={`${employee.name} ${formatDay(day.date)} ${shift ?? '일정 없음'}`}
           >
@@ -138,15 +143,17 @@ interface Props {
   today: string
   shiftFilter: ShiftType | ''
   lastChange: CellChange | null
+  canEdit: (employee?: Employee) => boolean
   onScroll: () => void
   onOpenCell: (element: HTMLElement, cell: CellRef) => void
-  onEditEmployee: (employeeId: string) => void
+  /** 관리자에게만 있다. */
+  onEditEmployee?: (employeeId: string) => void
   onClearCell: (cell: CellRef) => void
   onMove: (move: RunMove) => void
 }
 
 export function Calendar(props: Props) {
-  const { days, employees, schedule, today, shiftFilter, lastChange } = props
+  const { days, employees, canEdit, schedule, today, shiftFilter, lastChange } = props
   const tableRef = useRef<HTMLTableElement>(null)
   const dragScroll = useDragScroll()
   // 드래그 표시는 dragover마다 다시 렌더링하지 않도록 DOM 속성으로만 관리한다.
@@ -189,7 +196,8 @@ export function Calendar(props: Props) {
     if (!cell) return
     const move = toMove(cell)
     if (move.offset === 0 && move.toEmployeeId === move.fromEmployeeId) return
-    const { targets, isAllowed } = resolveMove(schedule, move)
+    const { targets, isAllowed: isFree } = resolveMove(schedule, move)
+    const isAllowed = isFree && canEdit(employees.find(({ id }) => id === move.toEmployeeId))
     current.isAllowed = isAllowed
     current.marked = findCells(cell, targets)
     current.marked.forEach((item) => item.setAttribute('data-drop', isAllowed ? 'allow' : 'deny'))
@@ -271,7 +279,7 @@ export function Calendar(props: Props) {
         break
       case 'Delete':
       case 'Backspace':
-        if ('filled' in cell.dataset) props.onClearCell(toCellRef(cell))
+        if (cell.draggable) props.onClearCell(toCellRef(cell))
         break
       default:
         return
@@ -300,7 +308,7 @@ export function Calendar(props: Props) {
           const cell = findCell(event.target)
           if (cell) return props.onOpenCell(cell, toCellRef(cell))
           const editId = (event.target as Element).closest<HTMLElement>('[data-edit]')?.dataset.edit
-          if (editId) props.onEditEmployee(editId)
+          if (editId) props.onEditEmployee?.(editId)
         }}
         onKeyDown={handleKeyDown}
         onDragStartCapture={handleDragStart}
@@ -362,6 +370,8 @@ export function Calendar(props: Props) {
             <EmployeeRow
               key={employee.id}
               employee={employee}
+              isEditable={canEdit(employee)}
+              isManageable={props.onEditEmployee !== undefined}
               days={days}
               shifts={schedule[employee.id]}
               today={today}

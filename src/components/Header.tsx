@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, TriangleAlert } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, ShieldCheck, TriangleAlert, User } from 'lucide-react'
 import type { SaveStatus } from '../hooks/useSchedule'
 import { formatMonth } from '../lib/dates'
 
@@ -10,7 +10,12 @@ interface Props {
   status: SaveStatus
   onMoveMonth: (offset: 1 | -1) => void
   onToday: () => void
-  onRegister: () => void
+  /** 접속한 사용자 */
+  knoxId: string
+  /** 수정할 수 있는 직원이 없으면 버튼을 숨긴다. */
+  onRegister?: () => void
+  /** 관리자에게만 있다. */
+  onManageAccess?: () => void
 }
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -20,7 +25,7 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
 }
 
 export function Header(props: Props) {
-  const { month, canGoPrevious, canGoNext, status, onMoveMonth, onToday, onRegister } = props
+  const { month, canGoPrevious, canGoNext, status, onMoveMonth, onToday, knoxId, onRegister, onManageAccess } = props
   return (
     <header className="header">
       <h1 className="brand">
@@ -50,10 +55,22 @@ export function Header(props: Props) {
           {status === 'error' ? <TriangleAlert size={14} aria-hidden /> : <Check size={14} aria-hidden />}
           {STATUS_TEXT[status]}
         </span>
-        <button className="btn btn-primary" onClick={onRegister}>
-          <Plus size={16} aria-hidden />
-          일정 등록
-        </button>
+        <span className="save-status" title="접속한 knox_id">
+          <User size={14} aria-hidden />
+          {knoxId}
+        </span>
+        {onManageAccess && (
+          <button className="btn btn-soft" onClick={onManageAccess}>
+            <ShieldCheck size={16} aria-hidden />
+            권한관리
+          </button>
+        )}
+        {onRegister && (
+          <button className="btn btn-primary" onClick={onRegister}>
+            <Plus size={16} aria-hidden />
+            일정 등록
+          </button>
+        )}
       </div>
     </header>
   )

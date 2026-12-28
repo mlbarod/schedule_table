@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 interface Props {
   title: string
+  isWide?: boolean
   onClose: () => void
   children: ReactNode
 }
 
-export function Dialog({ title, onClose, children }: Props) {
+export function Dialog({ title, isWide, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useLayoutEffect(() => {
@@ -19,7 +20,7 @@ export function Dialog({ title, onClose, children }: Props) {
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={`dialog${isWide ? ' is-wide' : ''}`}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault()

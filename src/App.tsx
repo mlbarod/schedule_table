@@ -1,10 +1,12 @@
 import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AccessDialog } from './components/AccessDialog'
 import { Calendar } from './components/Calendar'
 import { Dashboard } from './components/Dashboard'
 import { EmployeeDialog } from './components/EmployeeDialog'
 import { Header } from './components/Header'
+import { Login } from './components/Login'
 import { RegisterDialog } from './components/RegisterDialog'
 import { ShiftPopover } from './components/ShiftPopover'
 import { Summary } from './components/Summary'
@@ -13,16 +15,43 @@ import { Toolbar, type Filters } from './components/Toolbar'
 import { useSchedule, type ScheduleStore } from './hooks/useSchedule'
 import { useTimeline } from './hooks/useTimeline'
 import { useToday } from './hooks/useToday'
-import type { ScheduleData } from './lib/api'
+import { fetchMe, RejectedError, type ScheduleData } from './lib/api'
 import { formatDay, toMonthKey } from './lib/dates'
 import { MAX_DATE, MIN_DATE } from './lib/holidays'
-import type { CellRef, Employee, ShiftType } from './types'
+import type { CellRef, Employee, Me, ShiftType } from './types'
 
 const NO_FILTERS: Filters = { query: '', department: '', shift: '' }
 
+/** 접속한 IP의 사용자를 확인한 뒤 화면을 연다. */
 export function App() {
+  // undefined는 확인 중, null은 등록되지 않은 IP
+  const [me, setMe] = useState<Me | null>()
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let timer = 0
+    const load = () =>
+      fetchMe().then(setMe, (reason) => {
+        if (reason instanceof RejectedError) return setError(reason.message)
+        setError('서버에 연결하지 못했습니다. 다시 시도하는 중입니다.')
+        timer = window.setTimeout(load, 3_000)
+      })
+    void load()
+    return () => clearTimeout(timer)
+  }, [])
+
+  if (me) return <Main me={me} />
+  if (me === null) return <Login onDone={setMe} />
+  return (
+    <p className="loading" role="status">
+      {error ?? '불러오는 중입니다.'}
+    </p>
+  )
+}
+
+function Main({ me }: { me: Me }) {
   const store = useSchedule()
-  if (store.data) return <Workspace store={store} data={store.data} />
+  if (store.data) return <Workspace me={me} store={store} data={store.data} />
   return (
     <p className="loading" role="status">
       {store.loadFailed ? '서버에 연결하지 못했습니다. 다시 시도하는 중입니다.' : '불러오는 중입니다.'}
@@ -30,7 +59,7 @@ export function App() {
   )
 }
 
-function Workspace({ store, data }: { store: ScheduleStore; data: ScheduleData }) {
+function Workspace({ me, store, data }: { me: Me; store: ScheduleStore; data: ScheduleData }) {
   const today = useToday()
   const { employees, schedule } = data
   const { lastChange, status, rejection, setShifts, moveRun, saveEmployee, removeEmployee } = store
@@ -38,12 +67,17 @@ function Workspace({ store, data }: { store: ScheduleStore; data: ScheduleData }
   const [selected, setSelected] = useState<{ id: number; anchor: HTMLElement; cell: CellRef } | null>(null)
   const [isRegistering, setIsRegistering] = useState(false)
   const [editing, setEditing] = useState<{ employee?: Employee } | null>(null)
+  const [isManagingAccess, setIsManagingAccess] = useState(false)
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const popoverId = useRef(0)
   const scrollerRef = useRef<HTMLDivElement>(null)
 
   const timeline = useTimeline(scrollerRef, today)
   const { month } = timeline
+
+  // 서버도 같은 기준으로 다시 확인한다.
+  const canEdit = (employee?: Employee) => me.isAdmin || employee?.knoxId === me.knoxId
+  const editableEmployees = employees.filter(canEdit)
 
   const departments = useMemo(
     () => [...new Set(employees.map((employee) => employee.department ?? ''))].filter(Boolean),
@@ -132,7 +166,9 @@ function Workspace({ store, data }: { store: ScheduleStore; data: ScheduleData }
             status={status}
             onMoveMonth={timeline.moveMonth}
             onToday={() => timeline.scrollToToday()}
-            onRegister={() => setIsRegistering(true)}
+            knoxId={me.knoxId}
+            onRegister={editableEmployees.length > 0 ? () => setIsRegistering(true) : undefined}
+            onManageAccess={me.isAdmin ? () => setIsManagingAccess(true) : undefined}
           />
           <main className="content">
             <Summary employees={scopedEmployees} schedule={schedule} month={month} today={today} />
@@ -142,7 +178,7 @@ function Workspace({ store, data }: { store: ScheduleStore; data: ScheduleData }
                 departments={departments}
                 count={visibleEmployees.length}
                 onChange={setFilters}
-                onAddEmployee={() => setEditing({})}
+                onAddEmployee={me.isAdmin ? () => setEditing({}) : undefined}
               />
               <Calendar
                 scrollerRef={scrollerRef}
@@ -156,12 +192,14 @@ function Workspace({ store, data }: { store: ScheduleStore; data: ScheduleData }
                 today={today}
                 shiftFilter={filters.shift}
                 lastChange={lastChange}
-                onOpenCell={(anchor, cell) =>
+                canEdit={canEdit}
+                onOpenCell={(anchor, cell) => {
+                  if (!canEdit(findEmployee(cell.employeeId))) return notify('본인 근무만 수정할 수 있습니다.')
                   setSelected(
                     selected?.anchor === anchor ? null : { id: ++popoverId.current, anchor, cell },
                   )
-                }
-                onEditEmployee={(id) => setEditing({ employee: findEmployee(id) })}
+                }}
+                onEditEmployee={me.isAdmin ? (id) => setEditing({ employee: findEmployee(id) }) : undefined}
                 onClearCell={({ employeeId, date }) => applyShift(employeeId, [date], null)}
                 onMove={(move) => {
                   const moved = moveRun(move)
@@ -189,7 +227,7 @@ function Workspace({ store, data }: { store: ScheduleStore; data: ScheduleData }
 
         {isRegistering && (
           <RegisterDialog
-            employees={employees}
+            employees={editableEmployees}
             defaultDate={today}
             onSubmit={handleRegister}
             onClose={() => setIsRegistering(false)}
@@ -204,6 +242,9 @@ function Workspace({ store, data }: { store: ScheduleStore; data: ScheduleData }
             onDelete={handleDeleteEmployee}
             onClose={() => setEditing(null)}
           />
+        )}
+        {isManagingAccess && (
+          <AccessDialog me={me} employees={employees} onClose={() => setIsManagingAccess(false)} />
         )}
         <Toast toast={toast} onDone={clearToast} />
       </MotionConfig>

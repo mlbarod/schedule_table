@@ -4,8 +4,21 @@ export interface Employee {
   id: string
   name: string
   department?: string
+  /** 이 knox_id로 접속한 사람이 본인 근무를 수정할 수 있다. */
+  knoxId?: string
   /** 이름 옆 컬럼에 표시할 업무 */
   task?: string
+}
+
+/** 접속한 사용자 */
+export interface Me {
+  knoxId: string
+  isAdmin: boolean
+}
+
+/** 접속이 허용된 사용자와 연결된 IP */
+export interface AccessUser extends Me {
+  ips: string[]
 }
 
 export interface Schedule {
