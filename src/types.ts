@@ -4,9 +4,8 @@ export interface Employee {
   id: string
   name: string
   department?: string
-  /** 이름 옆 두 컬럼에 표시할 업무 카테고리 */
-  task1?: string
-  task2?: string
+  /** 이름 옆 컬럼에 표시할 업무 */
+  task?: string
 }
 
 export interface Schedule {

@@ -1,8 +1,9 @@
 import { memo, useMemo } from 'react'
-import { SHIFT_CLASS, SHIFT_TYPES } from '../data/shifts'
+import { STATUS_CLASS, STATUS_TYPES } from '../data/shifts'
 import { getMonthDays } from '../lib/calendar'
 import { formatDay, formatMonth } from '../lib/dates'
-import { countByDate, countPeopleByMonth, sumCounts } from '../lib/stats'
+import { isOffDay } from '../lib/holidays'
+import { countByDate, countByMonth } from '../lib/stats'
 import type { Employee, Schedule } from '../types'
 import { DailyChart } from './DailyChart'
 import { MonthlyChart } from './MonthlyChart'
@@ -27,7 +28,7 @@ export const Dashboard = memo(function Dashboard({ employees, schedule, month, t
   }, [employees, schedule, month])
   const monthly = useMemo(() => {
     const months = Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`)
-    return countPeopleByMonth(employees, schedule, months)
+    return countByMonth(employees, schedule, months)
   }, [employees, schedule, year])
 
   return (
@@ -35,18 +36,18 @@ export const Dashboard = memo(function Dashboard({ employees, schedule, month, t
       <article className="panel">
         <h2>오늘 근무 현황</h2>
         <p className="panel-note">
-          {formatDay(today)} · 미등록 {total - sumCounts(todayCounts)}명
+          {formatDay(today)} · {isOffDay(today) ? '휴일은 특근 인원만 근무' : '근무 입력이 없는 인원과 특근'}
         </p>
         <TodayDonut counts={todayCounts} total={total} />
       </article>
 
       <article className="panel">
         <h2>일별 근무 인원</h2>
-        <p className="panel-note">{formatMonth(month)} · 막대 전체가 {total}명</p>
+        <p className="panel-note">{formatMonth(month)} · 막대 전체가 {total}명 · 휴일은 특근 인원만 근무</p>
         <ul className="chart-legend" aria-hidden>
-          {SHIFT_TYPES.map((type) => (
+          {STATUS_TYPES.map((type) => (
             <li key={type}>
-              <i className={`dot ${SHIFT_CLASS[type]}`} />
+              <i className={`dot ${STATUS_CLASS[type]}`} />
               {type}
             </li>
           ))}
@@ -57,13 +58,13 @@ export const Dashboard = memo(function Dashboard({ employees, schedule, month, t
       <article className="panel panel-wide">
         <h2>월별 근무 인원</h2>
         <p className="panel-note">
-          {year}년 · 그 달에 해당 근무가 하루라도 있는 인원
+          {year}년 · 근무는 평일 하루 평균 인원, 나머지는 그 달에 하루라도 있는 인원
         </p>
         <div className="monthly-grid">
-          {SHIFT_TYPES.map((type) => (
+          {STATUS_TYPES.map((type) => (
             <MonthlyChart
               key={type}
-              shift={type}
+              status={type}
               counts={monthly[type]}
               total={total}
               activeIndex={Number(month.slice(5)) - 1}

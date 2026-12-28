@@ -63,11 +63,9 @@ const EmployeeRow = memo(function EmployeeRow(props: RowProps) {
 
   return (
     <tr>
-      {[employee.task1, employee.task2].map((task, index) => (
-        <td key={index} className="task-cell" data-edit={employee.id} title={task}>
-          {task}
-        </td>
-      ))}
+      <td className="task-cell" data-edit={employee.id} title={employee.task}>
+        {employee.task}
+      </td>
       <th scope="row" className="name-cell" data-edit={employee.id}>
         <button className="name-button" title="직원 정보 수정">
           <span className="avatar" aria-hidden>
@@ -318,10 +316,7 @@ export function Calendar(props: Props) {
         <thead>
           <tr>
             <th scope="col" rowSpan={2} className="corner-cell task-cell">
-              업무 1
-            </th>
-            <th scope="col" rowSpan={2} className="corner-cell task-cell">
-              업무 2
+              업무
             </th>
             <th scope="col" rowSpan={2} className="corner-cell name-head">
               직원

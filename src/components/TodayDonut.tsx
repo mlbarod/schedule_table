@@ -1,16 +1,14 @@
 import { useState } from 'react'
-import { SHIFT_CLASS, SHIFT_TYPES } from '../data/shifts'
-import { sumCounts, type ShiftCounts } from '../lib/stats'
-import type { ShiftType } from '../types'
+import { STATUS_CLASS, STATUS_TYPES, type StatusType } from '../data/shifts'
+import type { StatusCounts } from '../lib/stats'
 
 const RADIUS = 64
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 const GAP = 2.5
 
-export function TodayDonut({ counts, total }: { counts: ShiftCounts; total: number }) {
-  const [active, setActive] = useState<ShiftType | null>(null)
-  const registered = sumCounts(counts)
-  const items = SHIFT_TYPES.map((type) => ({ label: type, className: SHIFT_CLASS[type], count: counts[type] }))
+export function TodayDonut({ counts, total }: { counts: StatusCounts; total: number }) {
+  const [active, setActive] = useState<StatusType | null>(null)
+  const items = STATUS_TYPES.map((type) => ({ label: type, className: STATUS_CLASS[type], count: counts[type] }))
   const visible = items.filter(({ count }) => count > 0)
   const focused = visible.find(({ label }) => label === active)
   const percent = (count: number) => (total ? Math.round((count / total) * 100) : 0)
@@ -21,9 +19,9 @@ export function TodayDonut({ counts, total }: { counts: ShiftCounts; total: numb
       <svg
         viewBox="0 0 160 160"
         role="img"
-        aria-label={`전체 ${total}명 중 등록 ${registered}명. ${visible.map(({ label, count }) => `${label} ${count}명`).join(', ')}`}
+        aria-label={`전체 ${total}명 중 근무 ${counts.근무}명. ${visible.map(({ label, count }) => `${label} ${count}명`).join(', ')}`}
       >
-        {/* 일정이 없는 인원은 바탕 고리로 남는다. */}
+        {/* 휴일에 쉬는 인원은 바탕 고리로 남는다. */}
         <circle className="donut-track" cx="80" cy="80" r={RADIUS} />
         {visible.map(({ label, className, count }) => {
           const length = (count / total) * CIRCUMFERENCE
@@ -44,11 +42,11 @@ export function TodayDonut({ counts, total }: { counts: ShiftCounts; total: numb
           )
         })}
         <text x="80" y="78" className="donut-value">
-          {focused ? focused.count : registered}
+          {focused ? focused.count : counts.근무}
           <tspan className="donut-unit">명</tspan>
         </text>
         <text x="80" y="98" className="donut-caption">
-          {focused ? `${focused.label} ${percent(focused.count)}%` : `전체 ${total}명 중`}
+          {focused ? `${focused.label} ${percent(focused.count)}%` : `전체 ${total}명 중 근무`}
         </text>
       </svg>
       <ul className="donut-legend">

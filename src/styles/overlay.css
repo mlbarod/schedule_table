@@ -73,8 +73,6 @@
 .shift-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .shift-choices input { position: absolute; opacity: 0; pointer-events: none; }
 .form-error { padding: 10px 12px; border-radius: var(--radius-badge); background: var(--danger-light); color: var(--danger); font-size: 13px; }
-.form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.form-pair > * { min-width: 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .dialog-actions .btn-danger { margin-right: auto; }
 

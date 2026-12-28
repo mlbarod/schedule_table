@@ -18,14 +18,19 @@ const check = (condition, message) => {
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isShift = (value) => value === null || (typeof value === 'string' && value.length > 0 && value.length <= 10)
 
+/** 업무가 두 칸이던 때의 데이터는 하나로 합친다. */
+const readTask = ({ task, task1, task2 }) => task ?? [task1, task2].filter(Boolean).join(' / ')
+
 function parseEmployee(input) {
   check(isObject(input) && ID.test(input.id), '직원 정보가 올바르지 않습니다.')
   const employee = { id: input.id }
-  for (const field of ['name', 'department', 'task1', 'task2']) {
+  for (const field of ['name', 'department']) {
     const value = input[field] ?? ''
     check(typeof value === 'string' && value.length <= 20, '직원 정보가 올바르지 않습니다.')
     employee[field] = value
   }
+  employee.task = readTask(input)
+  check(typeof employee.task === 'string' && employee.task.length <= 50, '직원 정보가 올바르지 않습니다.')
   check(employee.name.trim(), '이름이 비어 있습니다.')
   return employee
 }
@@ -44,6 +49,10 @@ export function createStore(dataDir) {
     // 백업 파일로 직접 되돌린 경우에도 재시작 없이 반영한다.
     if (!cache || stat.mtimeMs !== cachedAt) {
       cache = JSON.parse(fs.readFileSync(file, 'utf8'))
+      cache.employees = cache.employees.map(({ task1, task2, ...employee }) => ({
+        ...employee,
+        task: readTask({ ...employee, task1, task2 }),
+      }))
       cachedAt = stat.mtimeMs
     }
     return cache

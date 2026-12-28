@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { Employee } from '../types'
 import { Dialog } from './Dialog'
 
-type Field = 'name' | 'department' | 'task1' | 'task2'
+type Field = 'name' | 'department' | 'task'
 
 interface Props {
   /** 없으면 새 직원을 추가한다. */
@@ -29,8 +29,7 @@ export function EmployeeDialog({ employee, employees, shiftCount, onSave, onDele
       id: employee?.id ?? `e${Date.now().toString(36)}`,
       name,
       department: read('department'),
-      task1: read('task1'),
-      task2: read('task2'),
+      task: read('task'),
     })
   }
 
@@ -41,7 +40,7 @@ export function EmployeeDialog({ employee, employees, shiftCount, onSave, onDele
         className="field"
         name={field}
         defaultValue={employee?.[field]}
-        maxLength={20}
+        maxLength={field === 'task' ? 50 : 20}
         autoComplete="off"
         list={field === 'name' ? undefined : `${field}-options`}
       />
@@ -79,10 +78,7 @@ export function EmployeeDialog({ employee, employees, shiftCount, onSave, onDele
       <form onSubmit={handleSubmit} onChange={() => setError(null)}>
         {renderField('name', '이름')}
         {renderField('department', '부서')}
-        <div className="form-pair">
-          {renderField('task1', '업무 1')}
-          {renderField('task2', '업무 2')}
-        </div>
+        {renderField('task', '업무')}
         {error && (
           <p className="form-error" role="alert">
             {error}

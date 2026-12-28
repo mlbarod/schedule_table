@@ -1,26 +1,25 @@
 import { useState } from 'react'
-import { SHIFT_CLASS } from '../data/shifts'
-import type { ShiftType } from '../types'
+import { STATUS_CLASS, type StatusType } from '../data/shifts'
 
 interface Props {
-  shift: ShiftType
-  /** 1~12월 인원수 */
+  status: StatusType
+  /** 1~12월 인원수. 근무는 평일 하루 평균이다. */
   counts: number[]
   total: number
   /** 캘린더에 보이는 달 (0 ~ 11) */
   activeIndex: number
 }
 
-/** 한 근무 유형의 1~12월 인원. 연한 캡슐 전체가 전체 인원이다. */
-export function MonthlyChart({ shift, counts, total, activeIndex }: Props) {
+/** 한 상태의 1~12월 인원. 연한 캡슐 전체가 전체 인원이다. */
+export function MonthlyChart({ status, counts, total, activeIndex }: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
   const index = hovered ?? activeIndex
 
   return (
-    <div className={`monthly ${SHIFT_CLASS[shift]}`}>
+    <div className={`monthly ${STATUS_CLASS[status]}`}>
       <span className="stat-label">
         <i className="dot" aria-hidden />
-        {shift}
+        {status === '근무' ? '근무 (평균)' : status}
       </span>
       <p className="monthly-value">
         <strong>{counts[index]}</strong> / {total}명<span>{index + 1}월</span>
